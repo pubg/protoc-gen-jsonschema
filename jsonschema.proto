@@ -142,6 +142,18 @@ message PluginOptions {
       - --jsonschema_opt=respect_protojson_int64=false
    */
   bool respect_protojson_int64 = 18;
+
+  /**
+    This option is used to determine if the plugin should respect the google.api.field_behavior
+    annotations in proto files. If set to true, fields marked with (google.api.field_behavior) = REQUIRED
+    will be added to the required array in the output JSON schema.
+
+    default: false
+    example:
+      - --jsonschema_opt=respect_field_behavior=true
+      - --jsonschema_opt=respect_field_behavior=false
+   */
+  bool respect_field_behavior = 19;
 }
 
 enum PluginAdditionalProperties {

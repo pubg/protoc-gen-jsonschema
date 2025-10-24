@@ -8,7 +8,9 @@ import (
 	"github.com/pubg/protoc-gen-jsonschema/pkg/jsonschema"
 	"github.com/pubg/protoc-gen-jsonschema/pkg/proto"
 	"github.com/samber/lo"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/anypb"
+	"google.golang.org/genproto/googleapis/api/annotations"
 )
 
 func buildFromMessage(pluginOptions *proto.PluginOptions, message pgs.Message, mo *proto.MessageOptions) *jsonschema.Schema {
@@ -62,6 +64,11 @@ func buildFromMessage(pluginOptions *proto.PluginOptions, message pgs.Message, m
 }
 
 func isRequiredField(pluginOptions *proto.PluginOptions, field pgs.Field) bool {
+	// Check google.api.field_behavior annotation if enabled
+	if pluginOptions.GetRespectFieldBehavior() && hasFieldBehaviorRequired(field) {
+		return true
+	}
+
 	if pluginOptions.GetRespectProtojsonPresence() {
 		// To see the below link for more details
 		// https://github.com/protocolbuffers/protobuf/blob/main/docs/implementing_proto3_presence.md#to-test-whether-a-field-should-have-presence
@@ -69,6 +76,69 @@ func isRequiredField(pluginOptions *proto.PluginOptions, field pgs.Field) bool {
 	} else {
 		return !field.InRealOneOf() && !field.HasOptionalKeyword() && !field.Type().IsRepeated() && !field.Type().IsMap()
 	}
+}
+
+// hasFieldBehaviorRequired checks if a field has (google.api.field_behavior) = REQUIRED annotation
+func hasFieldBehaviorRequired(field pgs.Field) bool {
+	// Get the field descriptor
+	fieldDesc := field.Descriptor()
+	if fieldDesc == nil {
+		return false
+	}
+
+	// Get field options
+	opts := fieldDesc.GetOptions()
+	if opts == nil {
+		return false
+	}
+
+	// The google.api.field_behavior extension has field number 1052
+	// google.api.FieldBehavior.REQUIRED = 2
+	const fieldBehaviorExtensionNumber = 1052
+	const fieldBehaviorRequired = 2
+
+	// Try to get using proto.GetExtension first
+	// Note: This requires the extension to be registered, but let's try reflection first
+	protoRefl := opts.ProtoReflect()
+	
+	// Get the extension descriptor by field number
+	extTypes := protoRefl.Descriptor().Extensions()
+	for i := 0; i < extTypes.Len(); i++ {
+		ext := extTypes.Get(i)
+		if ext.Number() == fieldBehaviorExtensionNumber && protoRefl.Has(ext) {
+			// field_behavior is a repeated enum field
+			if ext.IsList() {
+				list := protoRefl.Get(ext).List()
+				for j := 0; j < list.Len(); j++ {
+					if list.Get(j).Enum() == fieldBehaviorRequired {
+						return true
+					}
+				}
+			}
+			return false
+		}
+	}
+	
+	// Fallback: Range through all fields (including extensions)
+	var found bool
+	protoRefl.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
+		// Check if this is the field_behavior extension
+		if fd.IsExtension() && fd.Number() == fieldBehaviorExtensionNumber {
+			// field_behavior is a repeated enum field
+			if fd.IsList() {
+				list := v.List()
+				for i := 0; i < list.Len(); i++ {
+					if list.Get(i).Enum() == fieldBehaviorRequired {
+						found = true
+						return false // stop iteration
+					}
+				}
+			}
+		}
+		return true // continue iteration
+	})
+
+	return found
 }
 
 func buildFromWellKnownMessage(pluginOptions *proto.PluginOptions, message pgs.Message, mo *proto.MessageOptions) *jsonschema.Schema {

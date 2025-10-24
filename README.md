@@ -174,6 +174,27 @@ example:
   - --jsonschema_opt=respect_protojson_int64=false
 ```
 
+### respect_field_behavior
+```
+This option is used to determine if the plugin should respect the google.api.field_behavior
+annotations in proto files. If set to true, fields marked with (google.api.field_behavior) = REQUIRED
+will be added to the required array in the output JSON schema.
+
+This is particularly useful for API definitions that use Google API field behavior annotations
+to indicate which fields are required, optional, output-only, etc.
+
+default: false
+example:
+  - --jsonschema_opt=respect_field_behavior=true
+  - --jsonschema_opt=respect_field_behavior=false
+
+Usage in proto files:
+  message Audio {
+    bytes data = 1;
+    int32 sample_rate = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+```
+
 ### Protobuf Options
 
 Below tables are not auto-generated features.

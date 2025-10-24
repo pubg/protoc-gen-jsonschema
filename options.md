@@ -221,6 +221,9 @@ default: false example: - --jsonschema_opt=respect_protojson_presence=true - --j
 | respect_protojson_int64 | [bool](#bool) |  | This options is used to determine if the plugin should respect the int64 fields in the ProtoJSON format. If set to true, int64 fields will be treated as strings in the output schema, otherwise they will be treated as numbers.
 
 default: false example: - --jsonschema_opt=respect_protojson_int64=true - --jsonschema_opt=respect_protojson_int64=false |
+| respect_field_behavior | [bool](#bool) |  | This option is used to determine if the plugin should respect the google.api.field_behavior annotations in proto files. If set to true, fields marked with (google.api.field_behavior) = REQUIRED will be added to the required array in the output JSON schema.
+
+default: false example: - --jsonschema_opt=respect_field_behavior=true - --jsonschema_opt=respect_field_behavior=false |
 
 
 

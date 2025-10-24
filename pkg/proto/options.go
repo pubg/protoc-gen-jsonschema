@@ -20,6 +20,7 @@ func GetPluginOptions(params pgs.Parameters) *PluginOptions {
 	options.MandatoryNullable, _ = params.BoolDefault("mandatory_nullable", false)
 	options.PreserveProtoFieldNames, _ = params.BoolDefault("preserve_proto_field_names", false)
 	options.RespectProtojsonPresence, _ = params.BoolDefault("respect_protojson_presence", false)
+	options.RespectFieldBehavior, _ = params.BoolDefault("respect_field_behavior", false)
 
 	if _, ok := params["int64_as_string"]; ok {
 		options.RespectProtojsonInt64, _ = params.Bool("int64_as_string")
